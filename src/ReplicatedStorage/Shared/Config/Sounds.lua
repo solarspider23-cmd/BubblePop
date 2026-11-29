@@ -7,7 +7,8 @@ local Sounds = {
 	pop = { id = 73858435411469, file = "rbxasset://sounds/volume_slider.ogg", volume = 0.9, pitch = 1, pitchVar = 0.1 },
 	stompPop = { id = 73858435411469, file = "rbxasset://sounds/volume_slider.ogg", volume = 0.6, pitch = 0.85, pitchVar = 0.15, gap = 0.05 },
 	-- squeeze during the press. fit + length (seconds): stretched to end exactly at the pop.
-	press = { id = 101809582107091, file = "", volume = 0.35, pitch = 1, pitchVar = 0.05, fit = true, length = 0.45 },
+	-- default "Tick" (owner 2026-11-28: the old creak was annoying): one tiny soft tap as the stick touches.
+	press = { ids = { 97134731404158, 102280546910675, 108571216242230 }, id = 97134731404158, file = "", volume = 0.35, pitch = 1, pitchVar = 0.05 },
 	rarePop = { id = 127645268874265, file = "", volume = 0.6, pitch = 1.1, pitchVar = 0.05 }, -- chime when you pop a rare bubble (Roblox CoinTransfer_01)
 	sell = { id = 127645268874265, file = "", volume = 0.9, pitch = 0.9, pitchVar = 0 }, -- selling your bag at the recycler
 	reveal = { id = 127645268874265, file = "", volume = 0.35, pitch = 1.6, pitchVar = 0.05, range = 30 }, -- a rare bubble lights up as you get close
@@ -34,6 +35,9 @@ Sounds.popOptions = {
 
 -- Test-room squeeze picker: press K in game to step through these.
 Sounds.squeezeOptions = {
+	{ name = "Tick (ours, soft tap)", ids = { 97134731404158, 102280546910675, 108571216242230 } },
+	{ name = "Soft squish (ours)", ids = { 103265244890455, 110263943242200, 94753329557480 }, fit = true, length = 0.42 },
+	{ name = "Air fff (ours)", ids = { 77761560510180, 93591591860201, 138695893014874 }, fit = true, length = 0.42 },
 	{ name = "Old creak", id = 101809582107091, fit = true, length = 0.45 },
 	{ name = "Creak (new, 3 takes)", ids = { 94185270716416, 114510604286791, 108163865453732 }, fit = true, length = 0.42 },
 	{ name = "Rubber squeak (ours)", ids = { 70521663961841, 121451753806522, 116362971844470 }, fit = true, length = 0.42 },

@@ -216,6 +216,44 @@ def stretch(seed, length=0.42):
     return finish([a[i] + 0.45 * b[i] for i in range(min(len(a), len(b)))], peak=0.55, fade=0.02)
 
 
+def soft_press(seed, length=0.42, cutoff=650):
+    """Soft, muffled squish: a thumb pressing into plastic. Low, quiet noise that swells
+    gently and has no clicks or squeaks, so it never gets tiring."""
+    rnd = random.Random(seed)
+    n = int(length * SR)
+    noise = [rnd.uniform(-1, 1) for _ in range(n)]
+    body = lowpass1(lowpass1(noise, cutoff), cutoff)
+    out = []
+    for i in range(n):
+        u = i / n
+        env = min(1, u / 0.15) * (0.45 + 0.55 * u)
+        out.append(body[i] * env)
+    return finish(out, peak=0.5, fade=0.03)
+
+
+def air_build(seed, length=0.42):
+    """Air squeezed inside the bubble: a gentle soft "fff" that rises, rounded off on top."""
+    rnd = random.Random(seed)
+    n = int(length * SR)
+    noise = [rnd.uniform(-1, 1) for _ in range(n)]
+    hiss = lowpass1(bandpass(noise, 1500, 0.8), 2200)
+    out = [hiss[i] * (i / n) ** 1.6 for i in range(n)]
+    return finish(out, peak=0.45, fade=0.02)
+
+
+def touch_tick(seed, length=0.12):
+    """Just one tiny soft plastic tick when the stick touches the bubble, then quiet."""
+    rnd = random.Random(seed)
+    n = int(length * SR)
+    t = [i / SR for i in range(n)]
+    f = 1100 * rnd.uniform(0.92, 1.08)
+    tone = [math.sin(2 * math.pi * f * t[i]) * math.exp(-t[i] / 0.006) for i in range(n)]
+    tap = lowpass1([rnd.uniform(-1, 1) * math.exp(-t[i] / 0.002) for i in range(n)], 1800)
+    thud = [math.sin(2 * math.pi * 180 * t[i]) * math.exp(-t[i] / 0.012) for i in range(n)]
+    out = [0.6 * tone[i] + 0.5 * tap[i] + 0.5 * thud[i] for i in range(n)]
+    return finish(out, peak=0.5, fade=0.03)
+
+
 if __name__ == "__main__":
     write("Pop_Crisp", pop(1))  # bright, snappy
     write("Pop_Juicy", pop(2, tock_freq=1600, thump=0.7, thump_freq=140, air=0.4, tock_decay=0.013))  # fuller
@@ -236,3 +274,8 @@ if __name__ == "__main__":
         write("SqueezeSqueak_%d" % take, squeak(500 + take))
         write("SqueezeCrinkle_%d" % take, crinkle(600 + take))
         write("SqueezeStretch_%d" % take, stretch(700 + take))
+    # Third batch (owner: the creak is annoying): softer squeezes, 3 takes each.
+    for take in range(1, 4):
+        write("SqueezeSoft_%d" % take, soft_press(800 + take))
+        write("SqueezeAir_%d" % take, air_build(900 + take))
+        write("SqueezeTick_%d" % take, touch_tick(1000 + take))

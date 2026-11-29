@@ -93,7 +93,11 @@ class Studio:
             text, _, _ = self.call("list_roblox_studios", {})
             studios = json.loads(text).get("studios", [])
             if studios:
-                # another game's Studio may be open too: prefer the BubblePop window
+                # another game's Studio may be open too: prefer the BubblePop window,
+                # and the published place (needed for uploads) when it's open
+                for s in studios:
+                    if s.get("persistedToCloud") and "BubblePop" in (s.get("name") or ""):
+                        return s["id"]
                 for s in studios:
                     if "BubblePop" in (s.get("name") or "") or "BubblePop" in (s.get("file") or ""):
                         return s["id"]
