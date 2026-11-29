@@ -72,6 +72,7 @@ local shines: { [number]: BasePart } = {}
 local variantOf: { [number]: number } = {} -- rare bubbles (Config/Variants); missing = normal
 local extras: { [number]: BasePart } = {} -- glow ring (+ sparkles) behind a rare bubble
 local rainbowIds: { [number]: boolean } = {}
+local pulseIds: { [number]: number } = {} -- pulsing glow rings: id -> brightest transparency
 
 local revealed: { [number]: boolean } = {} -- rare bubbles you've come close to (they look normal before)
 
@@ -206,17 +207,52 @@ local function updateExtras(id: number)
 			extras[id] = ring
 		end
 		ring.Color = color(v.glow or v.color)
-		ring.Transparency = 0.55
+		ring.Transparency = v.glowTransparency or 0.55
 		local e = ring:FindFirstChild("Sparkle", true) :: ParticleEmitter
 		e.Color = ColorSequence.new(color(v.sparkle or { 255, 255, 255 }))
 		e.Rate = v.sparkleRate or 4
+		local sz = (v.sparkleSize or 0.16) * K
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, sz), NumberSequenceKeypoint.new(0.5, sz * 0.7), NumberSequenceKeypoint.new(1, 0) })
+		local light = ring:FindFirstChildOfClass("PointLight")
+		if v.light then
+			if not light then
+				light = Instance.new("PointLight")
+				light.Shadows = false
+				light.Parent = ring
+			end
+			local pl = light :: PointLight
+			pl.Color = color(v.light.color or v.glow or v.color)
+			pl.Brightness = v.light.brightness or 2
+			pl.Range = v.light.range or 5
+		elseif light then
+			light:Destroy()
+		end
 		rainbowIds[id] = v.rainbow == true or nil
+		pulseIds[id] = v.pulse == true and (v.glowTransparency or 0.55) or nil
 		ring.Parent = folder
 	elseif ring then
 		ring.Parent = nil
 		rainbowIds[id] = nil
+		pulseIds[id] = nil
 	end
 end
+
+-- pulsing rings (diamond) throb: brighter and a bit bigger, about once a second
+game:GetService("RunService").Heartbeat:Connect(function()
+	if next(pulseIds) == nil then
+		return
+	end
+	local t = os.clock()
+	for id, base in pulseIds do
+		local ring = extras[id]
+		if ring then
+			local w = 0.5 + 0.5 * math.sin(t * 5 + id)
+			ring.Transparency = base + (1 - base) * 0.45 * (1 - w)
+			local d = INTACT_SIZE.X * (1.2 + 0.18 * w)
+			ring.Size = Vector3.new(0.02, d, d)
+		end
+	end
+end)
 
 -- rainbow bubbles slowly cycle through every colour
 game:GetService("RunService").Heartbeat:Connect(function()
@@ -544,7 +580,7 @@ function BubbleView.pop(id: number, kind: string)
 		-- jackpot: a big burst in the bubble's colour, a chime and the coins it paid
 		local c = v.rainbow and Color3.fromHSV(math.random(), 0.7, 1) or color(v.sparkle or v.color)
 		bits.Color = ColorSequence.new(Color3.new(1, 1, 1), c)
-		bits:Emit(kind == "other" and 10 or 30)
+		bits:Emit(kind == "other" and 10 or (v.burst or 30))
 		bits.Color = ColorSequence.new(Color3.new(1, 1, 1), BUBBLE_COLOR)
 		if kind ~= "other" then
 			Sfx.play("rarePop", nil)
